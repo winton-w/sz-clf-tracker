@@ -4,1568 +4,601 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>苏州各区域二手房住宅网签监控</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-                    },
-                    colors: {
-                        navy: {
-                            800: '#0f2544',
-                            900: '#0a192f',
-                        }
-                    }
-                }
-            }
-        };
-    </script>
     <style>
-        html { scroll-behavior: smooth; }
-        body { background-color: #f3f6fa; color: #1e293b; }
-        .glass-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-        }
-        .toast-enter { animation: slideIn 0.25s ease-out forwards; }
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased">
-
-<!-- 顶部导航栏 -->
-<header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-                </svg>
-            </div>
-            <div>
-                <h1 class="text-lg sm:text-xl font-bold tracking-tight">苏州各区域二手房住宅网签监控</h1>
-                <p class="text-xs text-slate-300 flex items-center gap-1.5 flex-wrap">
-                    <span>数据源：</span>
-                    <a href="http://clf.zfcjj.suzhou.gov.cn/xsinfo.aspx" target="_blank" rel="noopener noreferrer" class="text-blue-300 hover:text-blue-200 underline decoration-blue-400/50">
-                        clf.zfcjj.suzhou.gov.cn/xsinfo.aspx
-                    </a>
-                </p>
-            </div>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+<!-- 顶部导航 -->
+<header class="bg-slate-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight">苏州二手房住宅网签监控</h1>
+            <p class="text-xs text-slate-400 mt-0.5">自动同步同目录 <code class="text-sky-300">data.json</code> · 支持本地手动校准</p>
         </div>
-
-        <!-- 顶部工具按钮组 -->
-        <div class="flex items-center gap-2 flex-wrap">
-            <button id="btnFetchNow" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer">
-                <svg id="fetchSpinner" class="w-4 h-4 hidden animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                </svg>
-                <svg id="fetchIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                <span>立即抓取</span>
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRefresh" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-medium transition">
+                刷新云端数据
             </button>
-
-            <button id="btnOpenPaste" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
-                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
-                <span>快速粘贴解析</span>
+            <button id="btnExportJson" class="px-3.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-medium transition">
+                导出 data.json
             </button>
-
-            <button id="btnOpenProxy" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
-                <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span>代理设置</span>
-            </button>
-
-            <div class="h-5 w-px bg-slate-700 hidden sm:block mx-0.5"></div>
-
-            <button id="btnExportCSV" type="button" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-emerald-300 transition cursor-pointer">
+            <button id="btnExportCsv" class="px-3.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-medium transition">
                 导出 CSV
             </button>
-            <button id="btnExportJSON" type="button" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-blue-300 transition cursor-pointer">
-                备份 JSON
-            </button>
-            <label class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
-                <span>恢复 JSON</span>
-                <input id="fileImportJSON" type="file" accept=".json,application/json" class="hidden" />
-            </label>
         </div>
     </div>
 </header>
 
-<!-- 抓取状态提示条 -->
-<div id="statusBanner" class="bg-blue-50 border-b border-blue-200 text-blue-900 transition-all">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
-        <div class="flex items-center gap-2">
-            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
-            <span id="statusText">正在准备通过本地代理抓取苏州各区域住宅网签数据...</span>
-        </div>
-        <div class="flex items-center gap-3 text-xs shrink-0">
-            <button id="btnBannerPaste" type="button" class="hidden font-medium text-blue-700 hover:text-blue-900 underline cursor-pointer">打开粘贴解析</button>
-            <button id="btnBannerManual" type="button" class="hidden font-medium text-blue-700 hover:text-blue-900 underline cursor-pointer">手动录入今日</button>
-        </div>
+<!-- 状态提示条 -->
+<div id="statusBar" class="bg-blue-50 border-b border-blue-100 text-blue-800 text-sm px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="statusText">正在加载 ./data.json ...</span>
+        <span id="lastUpdateText" class="text-xs text-blue-600"></span>
     </div>
 </div>
 
-<!-- 主体内容区 -->
-<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- 示例数据提示条 -->
-    <div id="demoNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-amber-900">
-        <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>当前包含<strong>示例演示数据</strong>（带“示例”标记），方便您预览各区域看板与折线图。</span>
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- 顶部核心指标 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div class="text-xs text-slate-500">最新统计日期</div>
+            <div id="kpiDate" class="text-2xl font-bold mt-1 text-slate-900">--</div>
+            <div id="kpiSource" class="text-xs text-slate-400 mt-1">等待数据</div>
         </div>
-        <button id="btnClearDemo" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition self-start sm:self-auto cursor-pointer">
-            一键清空示例数据
-        </button>
-    </div>
-
-    <!-- 1. 区域最新住宅数据看板 -->
-    <section class="space-y-4">
-        <!-- 当日住宅总值突出卡片 -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="md:col-span-2 bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-2xl p-6 shadow-md flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">当日住宅网签总值（各区汇总）</span>
-                        <span id="kpiDateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 font-medium">--</span>
-                    </div>
-                    <span id="kpiLockBadge" class="hidden text-xs px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 font-medium">已锁定</span>
-                </div>
-
-                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
-                    <div>
-                        <div class="text-xs text-slate-300 mb-1">当日住宅总套数</div>
-                        <div class="flex items-baseline gap-2">
-                            <span id="kpiTotalCount" class="text-4xl sm:text-5xl font-bold tracking-tight">--</span>
-                            <span class="text-sm text-slate-300">套</span>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="text-xs text-slate-300 mb-1">当日住宅总面积</div>
-                        <div class="flex items-baseline gap-2">
-                            <span id="kpiTotalArea" class="text-2xl sm:text-3xl font-bold text-emerald-300 tracking-tight">--</span>
-                            <span class="text-sm text-slate-300">㎡</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
-                    <div class="flex items-center gap-4">
-                        <span>较前一日：<strong id="kpiDodChange" class="text-white">--</strong></span>
-                        <span>近7日日均：<strong id="kpi7dAvg" class="text-white">--</strong> 套</span>
-                    </div>
-                    <span>最后更新：<span id="kpiLastUpdate" class="text-slate-200">--</span></span>
-                </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div class="text-xs text-slate-500">当日住宅总套数</div>
+            <div class="flex items-baseline gap-2 mt-1">
+                <span id="kpiTotalCount" class="text-2xl font-bold text-blue-600">--</span>
+                <span class="text-xs text-slate-500">套</span>
             </div>
-
-            <!-- 本月累计与状态卡片 -->
-            <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">本月住宅累计</span>
-                    <span id="kpiMonthLabel" class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">--</span>
-                </div>
-                <div class="mt-3">
-                    <div class="flex items-baseline gap-2">
-                        <span id="kpiMonthCount" class="text-3xl font-bold text-slate-900">--</span>
-                        <span class="text-sm text-slate-500">套</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        本月总面积：<strong id="kpiMonthArea" class="text-slate-800">--</strong> ㎡
-                    </div>
-                </div>
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span class="text-slate-500">本地已存天数：<strong id="kpiTotalDays" class="text-slate-800">0</strong> 天</span>
-                    <span class="font-medium text-blue-700">每日仅留最新</span>
-                </div>
-            </div>
+            <div id="kpiCountDiff" class="text-xs mt-1 text-slate-400">较前一日 --</div>
         </div>
-
-        <!-- 各区域最新住宅数据卡片网格 -->
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                    <span>各区域最新住宅网签明细</span>
-                    <span id="districtGridDate" class="text-xs font-normal text-slate-500"></span>
-                </h2>
-                <span class="text-xs text-slate-500">进度条表示占当日住宅总套数比例</span>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div class="text-xs text-slate-500">当日住宅总面积</div>
+            <div class="flex items-baseline gap-2 mt-1">
+                <span id="kpiTotalArea" class="text-2xl font-bold text-emerald-600">--</span>
+                <span class="text-xs text-slate-500">㎡</span>
             </div>
-            <div id="districtCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- 动态渲染各区域卡片 -->
+            <div id="kpiAvgArea" class="text-xs mt-1 text-slate-400">套均面积 --</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div class="text-xs text-slate-500">已收录历史天数</div>
+            <div class="flex items-baseline gap-2 mt-1">
+                <span id="kpiDays" class="text-2xl font-bold text-slate-900">0</span>
+                <span class="text-xs text-slate-500">天</span>
             </div>
+            <div id="kpiOverrideCount" class="text-xs mt-1 text-amber-600">本地校准 0 天</div>
         </div>
     </section>
 
-    <!-- 2. 交互式折线图 + 手动调整区 -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- 左侧：交互式折线图 (7列) -->
-        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">住宅网签趋势折线图</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">支持查看每日总值、各区域对比及单区域历史走势</p>
-                </div>
-                <!-- 时间范围 -->
-                <div class="inline-flex rounded-lg bg-slate-100 p-1 self-start sm:self-auto" id="rangeButtons">
-                    <button data-range="7" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-slate-600 hover:text-slate-900">近7天</button>
-                    <button data-range="30" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer bg-white text-blue-700 shadow-sm">近30天</button>
-                    <button data-range="90" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-slate-600 hover:text-slate-900">近90天</button>
-                    <button data-range="all" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-slate-600 hover:text-slate-900">全部</button>
-                </div>
-            </div>
+    <!-- 各区域最新住宅数据看板 -->
+    <section class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">各区域最新住宅网签分布</h2>
+            <span id="districtDateTag" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">--</span>
+        </div>
+        <div id="districtCards" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+    </section>
 
-            <!-- 视图模式 & 指标切换 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
-                <div class="flex flex-wrap items-center gap-1.5" id="viewModeButtons">
-                    <button data-mode="total" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-blue-600 text-white border-blue-600">每日住宅总值</button>
-                    <button data-mode="compare" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50">各区域趋势对比</button>
-                    <select id="singleDistrictSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="">按单区域查看...</option>
+    <!-- 折线图 + 手动校准表单 -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 左侧：趋势折线图 -->
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-base font-bold text-slate-900">历史趋势折线图</h2>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <select id="chartMode" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                        <option value="total">每日住宅总值</option>
+                        <option value="allDistricts">各区域对比</option>
+                        <option value="singleDistrict">单区域走势</option>
+                    </select>
+                    <select id="singleDistrictSelect" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white hidden"></select>
+                    <select id="chartMetric" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                        <option value="count">住宅套数 (套)</option>
+                        <option value="area">住宅面积 (㎡)</option>
+                    </select>
+                    <select id="chartRange" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                        <option value="7">近 7 天</option>
+                        <option value="30" selected>近 30 天</option>
+                        <option value="90">近 90 天</option>
+                        <option value="all">全部</option>
                     </select>
                 </div>
-
-                <div class="inline-flex rounded-lg bg-slate-100 p-0.5" id="metricButtons">
-                    <button data-metric="count" class="metric-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-blue-700 shadow-sm">住宅套数</button>
-                    <button data-metric="area" class="metric-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-slate-600 hover:text-slate-900">住宅面积(㎡)</button>
-                </div>
             </div>
-
-            <!-- Chart.js 画布 -->
-            <div class="relative flex-1 min-h-[340px] w-full">
+            <div class="relative flex-1 min-h-[320px]">
                 <canvas id="trendChart"></canvas>
-                <div id="chartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
-                    <span>暂无历史数据，请抓取或手动录入</span>
-                </div>
             </div>
         </div>
 
-        <!-- 右侧：手动调整区 (5列，默认调整今日最终数据) -->
-        <div id="manualAdjustCard" class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col">
-            <div class="flex items-start justify-between gap-2 mb-3">
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h2 class="text-base font-bold text-slate-900">手动调整各区域数据</h2>
-                        <span id="adjustModeBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">
-                默认调整：今日最终数据
-              </span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1">修改各区数值时自动实时汇总当日住宅总值</p>
-                </div>
-                <button id="btnResetToToday" type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                    切回今日
-                </button>
+        <!-- 右侧：手动校准面板（默认当天/最新日） -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-900">手动校准数据</h2>
+                <button id="btnResetToday" class="text-xs text-blue-600 hover:underline">回到最新日期</button>
             </div>
-
-            <form id="manualForm" class="space-y-3 flex-1 flex flex-col justify-between">
-                <div class="space-y-3">
-                    <!-- 日期 -->
-                    <div>
-                        <label for="inputDate" class="block text-xs font-medium text-slate-700 mb-1">数据日期（默认今天）</label>
-                        <input id="inputDate" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                    </div>
-
-                    <!-- 各区域输入列表 -->
-                    <div class="rounded-xl border border-slate-200 overflow-hidden">
-                        <div class="grid grid-cols-12 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
-                            <div class="col-span-4">区域名称</div>
-                            <div class="col-span-4 text-right pr-2">住宅套数</div>
-                            <div class="col-span-4 text-right">住宅面积(㎡)</div>
-                        </div>
-                        <div id="districtInputsContainer" class="divide-y divide-slate-100 max-h-[260px] overflow-y-auto bg-white">
-                            <!-- 动态渲染各区输入框 -->
-                        </div>
-                    </div>
-
-                    <!-- 实时自动汇总栏 -->
-                    <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-blue-50/70 border border-blue-200">
-                        <div>
-                            <div class="text-[11px] text-slate-600">当日住宅总套数（自动汇总）</div>
-                            <div class="text-lg font-bold text-blue-700 mt-0.5"><span id="formTotalCount">0</span> <span class="text-xs font-normal">套</span></div>
-                        </div>
-                        <div>
-                            <div class="text-[11px] text-slate-600">当日住宅总面积（自动汇总）</div>
-                            <div class="text-lg font-bold text-emerald-700 mt-0.5"><span id="formTotalArea">0.00</span> <span class="text-xs font-normal">㎡</span></div>
-                        </div>
-                    </div>
-
-                    <!-- 锁定复选框 -->
-                    <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer select-none">
-                        <input id="inputLocked" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-                        <span class="text-xs text-slate-700 leading-relaxed">
-                <strong>保存后锁定该日数据</strong>（不被下次自动抓取覆盖）
-              </span>
-                    </label>
+            <form id="editForm" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">日期（默认调整当天/最新最终数据）</label>
+                    <input type="date" id="editDate" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
                 </div>
 
-                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition shadow-sm cursor-pointer">
-                    保存为当日最终数据
-                </button>
+                <div id="editDistrictInputs" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+                <div class="bg-slate-50 rounded-lg p-2.5 text-xs flex justify-between items-center border border-slate-200">
+                    <span class="text-slate-600">实时汇总：</span>
+                    <span class="font-bold text-slate-900">
+              <span id="formTotalCount">0</span> 套 / <span id="formTotalArea">0.00</span> ㎡
+            </span>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="editLocked" checked class="rounded border-slate-300 text-blue-600" />
+                    <span>锁定该日数据（防止被云端 data.json 自动覆盖）</span>
+                </label>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-2 rounded-lg transition">
+                        保存本地校准
+                    </button>
+                    <button type="button" id="btnRestoreRemote" class="px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium py-2 rounded-lg transition" title="清除该日的本地覆盖，恢复使用云端 data.json">
+                        恢复云端
+                    </button>
+                </div>
             </form>
         </div>
     </section>
 
-    <!-- 3. 历史每日数据明细表 -->
-    <section class="glass-card rounded-2xl p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-                <h2 class="text-base font-bold text-slate-900">历史每日住宅网签明细表</h2>
-                <p class="text-xs text-slate-500 mt-0.5">按日期倒序展示每日住宅总值与各区域住宅套数</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <select id="filterMonth" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="all">全部月份</option>
-                </select>
-                <button id="btnLoadDemo" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer">
-                    加载示例数据
-                </button>
-            </div>
+    <!-- 历史数据明细表 -->
+    <section class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-900">历史数据记录</h2>
+            <span class="text-xs text-slate-400">点击任意行可载入右侧表单进行回溯校准</span>
         </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
-                <tr>
-                    <th class="px-3.5 py-3 text-left whitespace-nowrap">日期</th>
-                    <th class="px-3.5 py-3 text-right whitespace-nowrap text-blue-700">住宅总套数</th>
-                    <th class="px-3.5 py-3 text-right whitespace-nowrap">住宅总面积(㎡)</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">姑苏</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">园区</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">高新</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">吴中</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">相城</th>
-                    <th class="px-3 py-3 text-right whitespace-nowrap">吴江</th>
-                    <th class="px-3.5 py-3 text-center whitespace-nowrap">状态</th>
-                    <th class="px-3.5 py-3 text-center whitespace-nowrap">操作</th>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">日期</th>
+                    <th class="py-2.5 px-3">总套数</th>
+                    <th class="py-2.5 px-3">总面积 (㎡)</th>
+                    <th class="py-2.5 px-3">姑苏区</th>
+                    <th class="py-2.5 px-3">工业园区</th>
+                    <th class="py-2.5 px-3">高新区</th>
+                    <th class="py-2.5 px-3">吴中区</th>
+                    <th class="py-2.5 px-3">相城区</th>
+                    <th class="py-2.5 px-3">吴江区</th>
+                    <th class="py-2.5 px-3">状态</th>
                 </tr>
                 </thead>
-                <tbody id="historyTableBody" class="divide-y divide-slate-100 bg-white">
-                <!-- 动态渲染 -->
-                </tbody>
+                <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
-        </div>
-        <div id="tableEmpty" class="hidden py-10 text-center text-sm text-slate-400">
-            暂无符合条件的历史记录
         </div>
     </section>
 </main>
 
-<footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400">
-    苏州各区域二手房住宅网签监控 · 本地存储 localStorage · 默认对接本地 Python 代理
-</footer>
-
-<!-- 弹窗 1：快速粘贴解析 -->
-<div id="pasteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4">
-        <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-slate-900">快速粘贴网页文本解析（各区住宅）</h3>
-            <button id="closePasteModal" type="button" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
-        <p class="text-xs text-slate-600 leading-relaxed">
-            打开 <a href="http://clf.zfcjj.suzhou.gov.cn/xsinfo.aspx" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-medium">苏州存量房网签公示页</a>，
-            全选复制表格内容粘贴到下方，程序将自动识别各区域住宅套数与面积并汇总为今日最新数据。
-        </p>
-        <textarea id="pasteTextarea" rows="7" placeholder="粘贴原网页表格文本，例如：&#10;姑苏区 45 4120.50&#10;工业园区 62 7230.15&#10;高新区 38 4010.00&#10;吴中区 55 5680.20&#10;相城区 32 3390.80&#10;吴江区 48 5120.40" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        <div id="pastePreview" class="hidden rounded-xl p-3 text-xs"></div>
-        <div class="flex items-center justify-end gap-2">
-            <button id="btnParseOnly" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">预览解析结果</button>
-            <button id="btnParseAndSave" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white cursor-pointer">一键解析并保存今日</button>
-        </div>
-    </div>
-</div>
-
-<!-- 弹窗 2：代理设置 -->
-<div id="proxyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
-        <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-slate-900">本地代理地址设置</h3>
-            <button id="closeProxyModal" type="button" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
-        <div class="space-y-3 text-xs text-slate-600">
-            <p>用于转发请求 <code class="bg-slate-100 px-1 py-0.5 rounded">http://clf.zfcjj.suzhou.gov.cn/xsinfo.aspx</code>，解决浏览器跨域限制。</p>
-            <div>
-                <label for="inputCustomProxy" class="block text-xs font-semibold text-slate-700 mb-1">代理前缀 URL</label>
-                <input id="inputCustomProxy" type="text" placeholder="http://127.0.0.1:8000/proxy?url=" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <p class="mt-1 text-[11px] text-slate-400">默认：同源环境下使用 <code>/proxy?url=</code>，否则使用 <code>http://127.0.0.1:8000/proxy?url=</code></p>
-            </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-            <button id="btnResetProxy" type="button" class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">恢复默认</button>
-            <button id="btnSaveProxy" type="button" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-xs font-semibold text-white cursor-pointer">保存并测试抓取</button>
-        </div>
-    </div>
-</div>
-
-<!-- 弹窗 3：通用确认弹窗 -->
-<div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
-        <h3 id="confirmTitle" class="text-base font-bold text-slate-900">确认操作</h3>
-        <p id="confirmMessage" class="text-sm text-slate-600">确定要执行此操作吗？</p>
-        <div class="flex items-center justify-end gap-2">
-            <button id="confirmCancel" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">取消</button>
-            <button id="confirmOk" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-xs font-semibold text-white cursor-pointer">确认</button>
-        </div>
-    </div>
-</div>
-
-<!-- Toast 通知容器 -->
-<div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none"></div>
-
 <script>
-    /**
-     * =========================================================================
-     * 苏州各区域二手房住宅网签监控 - 核心逻辑
-     * =========================================================================
-     */
-    (function () {
-        'use strict';
+    const DISTRICTS = ["姑苏区", "工业园区", "高新区", "吴中区", "相城区", "吴江区"];
+    const DISTRICT_COLORS = {
+        "姑苏区": "#2563eb",
+        "工业园区": "#10b981",
+        "高新区": "#f59e0b",
+        "吴中区": "#8b5cf6",
+        "相城区": "#ec4899",
+        "吴江区": "#06b6d4"
+    };
+    const LOCAL_KEY = "sz_clf_local_overrides_v1";
 
-        // -------------------- 常量与区域配置 --------------------
-        const TARGET_URL = 'http://clf.zfcjj.suzhou.gov.cn/xsinfo.aspx';
-        const STORAGE_KEY = 'suzhou_clf_district_res_v1';
-        const PROXY_STORAGE_KEY = 'suzhou_clf_proxy_url_v2';
+    let remoteData = {};
+    let localOverrides = {};
+    let mergedData = {};
+    let chartInstance = null;
 
-        // 标准六大区域及对应配色
-        const STANDARD_DISTRICTS = [
-            { name: '姑苏区', short: '姑苏', color: '#2563eb' },
-            { name: '工业园区', short: '园区', color: '#059669' },
-            { name: '高新区', short: '高新', color: '#d97706' },
-            { name: '吴中区', short: '吴中', color: '#7c3aed' },
-            { name: '相城区', short: '相城', color: '#db2777' },
-            { name: '吴江区', short: '吴江', color: '#0891b2' }
-        ];
+    function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+    }
 
-        const EXTRA_COLORS = ['#4f46e5', '#ea580c', '#16a34a', '#dc2626', '#9333ea'];
+    function loadLocalOverrides() {
+        try {
+            localOverrides = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
+        } catch {
+            localOverrides = {};
+        }
+    }
 
-        // -------------------- 状态变量 --------------------
-        let dailyRecords = {}; // { "YYYY-MM-DD": { date, updatedAt, locked, source, isDemo, districts: { [name]: { count, area } }, totalCount, totalArea } }
-        let chartInstance = null;
-        let currentRange = '30';    // '7' | '30' | '90' | 'all'
-        let currentMode = 'total';  // 'total' | 'compare' | 'single'
-        let currentSingleDistrict = '';
-        let currentMetric = 'count'; // 'count' | 'area'
-        let confirmCallback = null;
+    function saveLocalOverrides() {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(localOverrides));
+    }
 
-        // -------------------- 基础工具 --------------------
-        function getDefaultProxyUrl() {
-            if (window.location.protocol.startsWith('http') &&
-                (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
-                return '/proxy?url=';
+    function rebuildMergedData() {
+        mergedData = {};
+        const allDates = new Set([...Object.keys(remoteData), ...Object.keys(localOverrides)]);
+        allDates.forEach(date => {
+            const r = remoteData[date];
+            const l = localOverrides[date];
+            if (l && (l.locked || !r)) {
+                mergedData[date] = { ...l, _source: "local" };
+            } else if (r) {
+                mergedData[date] = { ...r, _source: "remote" };
             }
-            return 'http://127.0.0.1:8000/proxy?url=';
-        }
-
-        function getProxyUrl() {
-            const saved = (localStorage.getItem(PROXY_STORAGE_KEY) || '').trim();
-            return saved || getDefaultProxyUrl();
-        }
-
-        function getTodayStr() {
-            const now = new Date();
-            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        }
-
-        function getNowTimeStr() {
-            const now = new Date();
-            return `${getTodayStr()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-        }
-
-        function formatNum(n, decimals = 0) {
-            if (n === null || n === undefined || isNaN(n)) return '--';
-            return Number(n).toLocaleString('zh-CN', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals
-            });
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                warning: 'bg-amber-600 text-white',
-                info: 'bg-navy-900 text-white'
-            };
-            const toast = document.createElement('div');
-            toast.className = `toast-enter pointer-events-auto rounded-xl px-4 py-3 text-xs font-medium shadow-lg ${colors[type] || colors.info}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.25s';
-                setTimeout(() => toast.remove(), 260);
-            }, 3200);
-        }
-
-        function openConfirm(title, message, onConfirm) {
-            document.getElementById('confirmTitle').textContent = title;
-            document.getElementById('confirmMessage').textContent = message;
-            confirmCallback = onConfirm;
-            const modal = document.getElementById('confirmModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeConfirm() {
-            const modal = document.getElementById('confirmModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            confirmCallback = null;
-        }
-
-        function setStatusBanner(state, text, showFallback = false) {
-            const banner = document.getElementById('statusBanner');
-            const dot = document.getElementById('statusDot');
-            const textEl = document.getElementById('statusText');
-            const styles = {
-                loading: { bg: 'bg-blue-50 border-blue-200 text-blue-900', dot: 'bg-blue-500 animate-pulse' },
-                success: { bg: 'bg-emerald-50 border-emerald-200 text-emerald-900', dot: 'bg-emerald-500' },
-                warning: { bg: 'bg-amber-50 border-amber-200 text-amber-900', dot: 'bg-amber-500' },
-                error: { bg: 'bg-red-50 border-red-200 text-red-900', dot: 'bg-red-500' }
-            };
-            const s = styles[state] || styles.loading;
-            banner.className = `border-b transition-all ${s.bg}`;
-            dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${s.dot}`;
-            textEl.textContent = text;
-            document.getElementById('btnBannerPaste').classList.toggle('hidden', !showFallback);
-            document.getElementById('btnBannerManual').classList.toggle('hidden', !showFallback);
-        }
-
-        /**
-         * 标准化区域名称
-         */
-        function normalizeDistrictName(rawName) {
-            const s = (rawName || '').replace(/\s+/g, '').trim();
-            if (!s) return null;
-            // 排除非区域行（合计、非住宅等）
-            if (/(合计|总计|小计|全市|汇总|非住宅|商业|办公|车库|其他|套数|面积|区域|区县|序号)/.test(s)) {
-                return null;
-            }
-            if (/姑苏/.test(s)) return '姑苏区';
-            if (/园区/.test(s)) return '工业园区';
-            if (/(高新|虎丘)/.test(s)) return '高新区';
-            if (/吴中/.test(s)) return '吴中区';
-            if (/相城/.test(s)) return '相城区';
-            if (/吴江/.test(s)) return '吴江区';
-            // 兼容其他可能出现的区域名（如昆山、常熟、太仓、张家港等）
-            if (/^[\u4e00-\u9fa5]{2,6}(区|市|县)?$/.test(s)) return s;
-            return null;
-        }
-
-        function getAllKnownDistrictNames() {
-            const names = STANDARD_DISTRICTS.map((d) => d.name);
-            Object.values(dailyRecords).forEach((rec) => {
-                if (rec && rec.districts) {
-                    Object.keys(rec.districts).forEach((k) => {
-                        if (!names.includes(k)) names.push(k);
-                    });
-                }
-            });
-            return names;
-        }
-
-        function getDistrictColor(name, idx = 0) {
-            const found = STANDARD_DISTRICTS.find((d) => d.name === name);
-            if (found) return found.color;
-            return EXTRA_COLORS[idx % EXTRA_COLORS.length];
-        }
-
-        // -------------------- 本地存储操作 --------------------
-        function loadRecords() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        dailyRecords = parsed;
-                        return;
-                    }
-                }
-            } catch (err) {
-                console.error('读取 localStorage 失败:', err);
-            }
-            initDemoData(false);
-        }
-
-        function saveRecords() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(dailyRecords));
-            } catch (err) {
-                showToast('本地存储保存失败', 'error');
-            }
-        }
-
-        function getSortedDates(asc = true) {
-            return Object.keys(dailyRecords).sort((a, b) => (asc ? a.localeCompare(b) : b.localeCompare(a)));
-        }
-
-        function calcTotalsFromDistricts(districts) {
-            let totalCount = 0;
-            let totalArea = 0;
-            Object.values(districts || {}).forEach((item) => {
-                totalCount += Math.max(0, Math.round(Number(item.count) || 0));
-                totalArea += Math.max(0, Number(item.area) || 0);
-            });
-            return {
-                totalCount,
-                totalArea: Number(totalArea.toFixed(2))
-            };
-        }
-
-        /**
-         * 按日期去重保存（每日仅留最新一条，若已锁定则自动抓取不覆盖）
-         */
-        function upsertDailyRecord({ date, districts, locked, source, isDemo }, isAutoFetch = false) {
-            const targetDate = date || getTodayStr();
-            const existing = dailyRecords[targetDate];
-
-            if (isAutoFetch && existing && existing.locked) {
-                return { saved: false, reason: 'locked' };
-            }
-
-            const cleanDistricts = {};
-            Object.keys(districts || {}).forEach((name) => {
-                cleanDistricts[name] = {
-                    count: Math.max(0, Math.round(Number(districts[name].count) || 0)),
-                    area: Math.max(0, Number((Number(districts[name].area) || 0).toFixed(2)))
-                };
-            });
-
-            const { totalCount, totalArea } = calcTotalsFromDistricts(cleanDistricts);
-
-            dailyRecords[targetDate] = {
-                date: targetDate,
-                updatedAt: getNowTimeStr(),
-                locked: Boolean(locked),
-                source: source || (isAutoFetch ? 'auto' : 'manual'),
-                isDemo: Boolean(isDemo),
-                districts: cleanDistricts,
-                totalCount,
-                totalArea
-            };
-
-            saveRecords();
-            return { saved: true, record: dailyRecords[targetDate] };
-        }
-
-        function initDemoData(notify = true) {
-            const today = new Date();
-            const weights = {
-                '姑苏区': 0.16,
-                '工业园区': 0.22,
-                '高新区': 0.15,
-                '吴中区': 0.19,
-                '相城区': 0.12,
-                '吴江区': 0.16
-            };
-            for (let i = 9; i >= 0; i--) {
-                const d = new Date(today);
-                d.setDate(today.getDate() - i);
-                const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                if (dailyRecords[dateStr] && !dailyRecords[dateStr].isDemo) continue;
-
-                const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-                const baseTotal = isWeekend ? (22 + (i * 5) % 16) : (230 + (i * 23) % 70);
-                const districts = {};
-                STANDARD_DISTRICTS.forEach((dist, idx) => {
-                    const jitter = 0.88 + ((i + idx * 3) % 5) * 0.06;
-                    const count = Math.max(1, Math.round(baseTotal * weights[dist.name] * jitter));
-                    const area = Number((count * (96 + idx * 5.5 + (i % 4) * 2.1)).toFixed(2));
-                    districts[dist.name] = { count, area };
-                });
-                const { totalCount, totalArea } = calcTotalsFromDistricts(districts);
-                dailyRecords[dateStr] = {
-                    date: dateStr,
-                    updatedAt: `${dateStr} 18:00:00`,
-                    locked: false,
-                    source: 'auto',
-                    isDemo: true,
-                    districts,
-                    totalCount,
-                    totalArea
-                };
-            }
-            saveRecords();
-            if (notify) showToast('已加载近10天各区域示例数据', 'success');
-        }
-
-        function clearDemoData() {
-            let removed = 0;
-            Object.keys(dailyRecords).forEach((date) => {
-                if (dailyRecords[date].isDemo) {
-                    delete dailyRecords[date];
-                    removed++;
-                }
-            });
-            saveRecords();
-            renderAll();
-            loadDateIntoForm(getTodayStr());
-            showToast(`已清空 ${removed} 条示例数据`, 'info');
-        }
-
-        // -------------------- 苏州各区域住宅数据解析引擎 --------------------
-        /**
-         * 从苏州存量房网签页面 HTML 或粘贴文本中提取各区域【住宅套数】与【住宅面积】
-         * 排除非住宅行与合计行
-         */
-        function parseDistrictResidentialData(rawText) {
-            if (!rawText || typeof rawText !== 'string') return null;
-            const districts = {};
-
-            // 1. HTML DOM 表格解析（优先）
-            if (/<[a-z][\s\S]*>/i.test(rawText)) {
-                try {
-                    const doc = new DOMParser().parseFromString(rawText, 'text/html');
-                    const tables = Array.from(doc.querySelectorAll('table'));
-
-                    for (const table of tables) {
-                        const rows = Array.from(table.querySelectorAll('tr'));
-                        // 检测表头列索引（如果表格同时包含住宅和非住宅列，优先锁定住宅列）
-                        let resCountCol = -1;
-                        let resAreaCol = -1;
-
-                        for (const row of rows) {
-                            const cells = Array.from(row.querySelectorAll('td, th'))
-                                .map((c) => c.textContent.replace(/\s+/g, ' ').trim());
-                            if (cells.length < 2) continue;
-
-                            // 若当前行是表头，尝试定位住宅套数/面积列
-                            const rowJoined = cells.join(' ');
-                            if (/(区域|区县|行政区)/.test(cells[0]) && /(套数|面积)/.test(rowJoined)) {
-                                cells.forEach((txt, idx) => {
-                                    if (idx === 0) return;
-                                    if (resCountCol === -1 && /套/.test(txt) && !/非住宅/.test(txt)) resCountCol = idx;
-                                    else if (resAreaCol === -1 && /面积/.test(txt) && !/非住宅/.test(txt)) resAreaCol = idx;
-                                });
-                                continue;
-                            }
-
-                            // 排除明确属于“非住宅”表的行
-                            if (/非住宅/.test(cells[0])) continue;
-
-                            const distName = normalizeDistrictName(cells[0]);
-                            if (!distName) continue;
-
-                            // 提取该行数字
-                            let count = null;
-                            let area = null;
-
-                            if (resCountCol > 0 && cells[resCountCol]) {
-                                const m = cells[resCountCol].replace(/,/g, '').match(/\d+(?:\.\d+)?/);
-                                if (m) count = Math.round(parseFloat(m[0]));
-                            }
-                            if (resAreaCol > 0 && cells[resAreaCol]) {
-                                const m = cells[resAreaCol].replace(/,/g, '').match(/\d+(?:\.\d+)?/);
-                                if (m) area = parseFloat(m[0]);
-                            }
-
-                            // 若未通过表头定位到列，则默认取区域名后的前两个数字（苏州公示表通常为：区域 | 住宅套数 | 住宅面积 | ...）
-                            if (count === null) {
-                                const restNums = cells.slice(1)
-                                    .join(' ')
-                                    .replace(/,/g, '')
-                                    .match(/\d+(?:\.\d+)?/g);
-                                if (restNums && restNums.length >= 1) {
-                                    count = Math.round(parseFloat(restNums[0]));
-                                    area = restNums.length >= 2 ? parseFloat(restNums[1]) : 0;
-                                }
-                            }
-
-                            if (count !== null && !districts[distName]) {
-                                districts[distName] = {
-                                    count: Math.max(0, count),
-                                    area: Math.max(0, Number((area || 0).toFixed(2)))
-                                };
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('DOM 表格解析跳过:', e);
-                }
-            }
-
-            // 2. 纯文本逐行正则兜底（兼容粘贴文本或非标准 HTML）
-            if (Object.keys(districts).length === 0) {
-                const plain = rawText
-                    .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-                    .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-                    .replace(/<\/(tr|p|div|li|br)>/gi, '\n')
-                    .replace(/<[^>]+>/g, ' ')
-                    .replace(/&nbsp;/gi, ' ');
-
-                const lines = plain.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                const districtKeywords = ['姑苏区', '姑苏', '苏州工业园区', '工业园区', '园区', '苏州高新区', '高新区', '虎丘区', '虎丘', '吴中区', '吴中', '相城区', '相城', '吴江区', '吴江'];
-
-                for (const line of lines) {
-                    if (/(合计|总计|小计|非住宅)/.test(line)) continue;
-                    for (const kw of districtKeywords) {
-                        const regex = new RegExp(`(?:^|\\s)${kw}\\s*[:：]?\\s*(\\d+(?:,\\d{3})*)(?:\\s*套)?(?:\\s+(\\d+(?:,\\d{3})*(?:\\.\\d+)?))?`);
-                        const m = line.match(regex);
-                        if (m) {
-                            const stdName = normalizeDistrictName(kw);
-                            if (stdName && !districts[stdName]) {
-                                const count = Math.round(parseFloat(m[1].replace(/,/g, '')));
-                                const area = m[2] ? parseFloat(m[2].replace(/,/g, '')) : 0;
-                                districts[stdName] = {
-                                    count: Math.max(0, count),
-                                    area: Math.max(0, Number(area.toFixed(2)))
-                                };
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (Object.keys(districts).length === 0) return null;
-
-            const { totalCount, totalArea } = calcTotalsFromDistricts(districts);
-            return { districts, totalCount, totalArea };
-        }
-
-        // -------------------- 自动抓取（对接本地 Python 代理） --------------------
-        async function autoFetchData() {
-            const btn = document.getElementById('btnFetchNow');
-            const spinner = document.getElementById('fetchSpinner');
-            const icon = document.getElementById('fetchIcon');
-
-            btn.disabled = true;
-            spinner.classList.remove('hidden');
-            icon.classList.add('hidden');
-
-            const proxyPrefix = getProxyUrl();
-            const requestUrl = `${proxyPrefix}${encodeURIComponent(TARGET_URL)}`;
-            setStatusBanner('loading', `正在通过代理 [${proxyPrefix}] 抓取苏州各区域住宅网签数据...`);
-
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 12000);
-
-            try {
-                const resp = await fetch(requestUrl, { signal: controller.signal, cache: 'no-store' });
-                clearTimeout(timer);
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const html = await resp.text();
-                const parsed = parseDistrictResidentialData(html);
-
-                if (!parsed) {
-                    throw new Error('页面已获取，但未匹配到各区域住宅数据表格');
-                }
-
-                const today = getTodayStr();
-                const res = upsertDailyRecord({
-                    date: today,
-                    districts: parsed.districts,
-                    locked: false,
-                    source: 'auto',
-                    isDemo: false
-                }, true);
-
-                if (res.saved) {
-                    const distCount = Object.keys(parsed.districts).length;
-                    setStatusBanner('success', `抓取成功（${getNowTimeStr()}）：已更新今日（${today}）${distCount} 个区域住宅数据，合计 ${parsed.totalCount} 套 / ${formatNum(parsed.totalArea, 2)} ㎡。`);
-                    showToast(`今日住宅总计 ${parsed.totalCount} 套`, 'success');
-                    renderAll();
-                    if (document.getElementById('inputDate').value === today) {
-                        loadDateIntoForm(today);
-                    }
-                } else if (res.reason === 'locked') {
-                    setStatusBanner('warning', `抓取成功（住宅总计 ${parsed.totalCount} 套），但今日（${today}）已手动锁定最终数据，未覆盖。`);
-                    showToast('今日数据已锁定，跳过自动覆盖', 'warning');
-                }
-            } catch (err) {
-                clearTimeout(timer);
-                const reason = err.name === 'AbortError' ? '请求超时' : err.message;
-                setStatusBanner(
-                    'error',
-                    `自动抓取失败（${reason}）。请确认本地 Python 代理 server.py 已启动，或使用“快速粘贴解析” / 手动录入。`,
-                    true
-                );
-            } finally {
-                btn.disabled = false;
-                spinner.classList.add('hidden');
-                icon.classList.remove('hidden');
-            }
-        }
-
-        // -------------------- 渲染：看板与区域卡片 --------------------
-        function renderDashboard() {
-            const today = getTodayStr();
-            const datesDesc = getSortedDates(false);
-            const latestRec = dailyRecords[today] || (datesDesc.length > 0 ? dailyRecords[datesDesc[0]] : null);
-
-            // 总值卡片
-            const dateBadge = document.getElementById('kpiDateBadge');
-            const lockBadge = document.getElementById('kpiLockBadge');
-            if (latestRec) {
-                dateBadge.textContent = latestRec.date === today ? `今日 · ${latestRec.date}` : `最新 · ${latestRec.date}`;
-                lockBadge.classList.toggle('hidden', !latestRec.locked);
-                document.getElementById('kpiTotalCount').textContent = formatNum(latestRec.totalCount);
-                document.getElementById('kpiTotalArea').textContent = formatNum(latestRec.totalArea, 2);
-                document.getElementById('kpiLastUpdate').textContent = latestRec.updatedAt;
-                document.getElementById('districtGridDate').textContent = `(${latestRec.date})`;
-            } else {
-                dateBadge.textContent = '暂无数据';
-                lockBadge.classList.add('hidden');
-                document.getElementById('kpiTotalCount').textContent = '--';
-                document.getElementById('kpiTotalArea').textContent = '--';
-                document.getElementById('kpiLastUpdate').textContent = '--';
-                document.getElementById('districtGridDate').textContent = '';
-            }
-
-            // 较前一日涨跌
-            const dodEl = document.getElementById('kpiDodChange');
-            if (latestRec && datesDesc.length >= 2) {
-                const idx = datesDesc.indexOf(latestRec.date);
-                const prevRec = datesDesc[idx + 1] ? dailyRecords[datesDesc[idx + 1]] : null;
-                if (prevRec && prevRec.totalCount > 0) {
-                    const diff = latestRec.totalCount - prevRec.totalCount;
-                    const pct = (diff / prevRec.totalCount) * 100;
-                    dodEl.textContent = `${diff >= 0 ? '+' : ''}${diff} 套 (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
-                    dodEl.className = diff > 0 ? 'text-rose-300' : (diff < 0 ? 'text-emerald-300' : 'text-white');
-                } else {
-                    dodEl.textContent = '--';
-                    dodEl.className = 'text-white';
-                }
-            } else {
-                dodEl.textContent = '--';
-                dodEl.className = 'text-white';
-            }
-
-            // 近7日日均
-            const last7 = datesDesc.slice(0, 7);
-            if (last7.length > 0) {
-                const avg = Math.round(last7.reduce((s, d) => s + dailyRecords[d].totalCount, 0) / last7.length);
-                document.getElementById('kpi7dAvg').textContent = formatNum(avg);
-            } else {
-                document.getElementById('kpi7dAvg').textContent = '--';
-            }
-
-            // 本月累计
-            const ym = today.slice(0, 7);
-            document.getElementById('kpiMonthLabel').textContent = ym;
-            let mCount = 0, mArea = 0;
-            datesDesc.forEach((d) => {
-                if (d.startsWith(ym)) {
-                    mCount += dailyRecords[d].totalCount;
-                    mArea += dailyRecords[d].totalArea;
-                }
-            });
-            document.getElementById('kpiMonthCount').textContent = formatNum(mCount);
-            document.getElementById('kpiMonthArea').textContent = formatNum(mArea, 2);
-            document.getElementById('kpiTotalDays').textContent = String(datesDesc.length);
-
-            // 示例提示条
-            const hasDemo = datesDesc.some((d) => dailyRecords[d].isDemo);
-            document.getElementById('demoNotice').classList.toggle('hidden', !hasDemo);
-
-            // 渲染各区域卡片网格
-            const grid = document.getElementById('districtCardsGrid');
-            const allNames = getAllKnownDistrictNames();
-            const totalForPct = latestRec && latestRec.totalCount > 0 ? latestRec.totalCount : 0;
-
-            grid.innerHTML = allNames.map((name, idx) => {
-                const d = latestRec && latestRec.districts && latestRec.districts[name]
-                    ? latestRec.districts[name]
-                    : { count: 0, area: 0 };
-                const pct = totalForPct > 0 ? ((d.count / totalForPct) * 100) : 0;
-                const color = getDistrictColor(name, idx);
-
-                return `
-            <div class="glass-card rounded-2xl p-4 hover:shadow-md transition">
-              <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color}"></span>
-                  <span class="font-bold text-slate-900 text-sm">${name}</span>
-                </div>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${pct.toFixed(1)}%</span>
-              </div>
-              <div class="flex items-baseline justify-between mt-2">
-                <div>
-                  <span class="text-2xl font-bold text-slate-900">${formatNum(d.count)}</span>
-                  <span class="text-xs text-slate-500 ml-1">套</span>
-                </div>
-                <div class="text-xs text-slate-500">
-                  <strong class="text-slate-700 font-medium">${formatNum(d.area, 2)}</strong> ㎡
-                </div>
-              </div>
-              <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                <div class="h-1.5 rounded-full transition-all duration-500" style="width: ${Math.min(100, pct).toFixed(1)}%; background-color: ${color}"></div>
-              </div>
-            </div>
-          `;
-            }).join('');
-        }
-
-        // -------------------- 渲染：Chart.js 折线图 --------------------
-        function populateSingleDistrictSelect() {
-            const select = document.getElementById('singleDistrictSelect');
-            const prevVal = select.value;
-            const names = getAllKnownDistrictNames();
-            select.innerHTML = '<option value="">按单区域查看...</option>';
-            names.forEach((n) => {
-                const opt = document.createElement('option');
-                opt.value = n;
-                opt.textContent = `单区：${n}`;
-                select.appendChild(opt);
-            });
-            if (currentMode === 'single' && names.includes(currentSingleDistrict)) {
-                select.value = currentSingleDistrict;
-            } else if (names.includes(prevVal) && currentMode === 'single') {
-                select.value = prevVal;
-            }
-        }
-
-        function renderChart() {
-            populateSingleDistrictSelect();
-            const allDatesAsc = getSortedDates(true);
-            const filteredDates = currentRange === 'all' ? allDatesAsc : allDatesAsc.slice(-parseInt(currentRange, 10));
-
-            const emptyEl = document.getElementById('chartEmpty');
-            if (filteredDates.length === 0) {
-                emptyEl.classList.remove('hidden');
-                if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-                return;
-            }
-            emptyEl.classList.add('hidden');
-
-            const labels = filteredDates.map((d) => d.slice(5));
-            const records = filteredDates.map((d) => dailyRecords[d]);
-            const isArea = currentMetric === 'area';
-            const yTitle = isArea ? '住宅面积（㎡）' : '住宅套数（套）';
-            let datasets = [];
-
-            if (currentMode === 'total') {
-                datasets = [{
-                    label: isArea ? '每日住宅总面积(㎡)' : '每日住宅总套数',
-                    data: records.map((r) => (isArea ? r.totalArea : r.totalCount)),
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.32,
-                    fill: true,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }];
-            } else if (currentMode === 'compare') {
-                const names = getAllKnownDistrictNames();
-                datasets = names.map((name, idx) => {
-                    const color = getDistrictColor(name, idx);
-                    return {
-                        label: name,
-                        data: records.map((r) => {
-                            const d = r.districts && r.districts[name];
-                            return d ? (isArea ? d.area : d.count) : 0;
-                        }),
-                        borderColor: color,
-                        backgroundColor: 'transparent',
-                        borderWidth: 2,
-                        tension: 0.3,
-                        fill: false,
-                        pointRadius: 3,
-                        pointHoverRadius: 5
-                    };
-                });
-            } else if (currentMode === 'single' && currentSingleDistrict) {
-                const color = getDistrictColor(currentSingleDistrict, 0);
-                datasets = [{
-                    label: `${currentSingleDistrict} ${isArea ? '住宅面积(㎡)' : '住宅套数'}`,
-                    data: records.map((r) => {
-                        const d = r.districts && r.districts[currentSingleDistrict];
-                        return d ? (isArea ? d.area : d.count) : 0;
-                    }),
-                    borderColor: color,
-                    backgroundColor: `${color}22`,
-                    borderWidth: 2.5,
-                    tension: 0.32,
-                    fill: true,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }];
-            }
-
-            const ctx = document.getElementById('trendChart').getContext('2d');
-            if (chartInstance) chartInstance.destroy();
-
-            chartInstance = new Chart(ctx, {
-                type: 'line',
-                data: { labels, datasets },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: {
-                            display: datasets.length > 1,
-                            position: 'top',
-                            labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.94)',
-                            padding: 12,
-                            cornerRadius: 10,
-                            callbacks: {
-                                title: (items) => {
-                                    const rec = records[items[0].dataIndex];
-                                    const tag = rec.isDemo ? ' [示例]' : (rec.locked ? ' [已锁定]' : '');
-                                    return `${rec.date}${tag}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 11 } } },
-                        y: {
-                            beginAtZero: true,
-                            title: { display: true, text: yTitle, color: '#64748b', font: { size: 11 } },
-                            grid: { color: '#f1f5f9' },
-                            ticks: { color: '#64748b', font: { size: 11 } }
-                        }
-                    }
-                }
-            });
-        }
-
-        // -------------------- 渲染：历史明细表 --------------------
-        function renderMonthFilterOptions() {
-            const select = document.getElementById('filterMonth');
-            const currentVal = select.value;
-            const months = Array.from(new Set(getSortedDates(false).map((d) => d.slice(0, 7))));
-            select.innerHTML = '<option value="all">全部月份</option>';
-            months.forEach((m) => {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = m;
-                select.appendChild(opt);
-            });
-            if (months.includes(currentVal)) select.value = currentVal;
-        }
-
-        function renderTable() {
-            renderMonthFilterOptions();
-            const tbody = document.getElementById('historyTableBody');
-            const emptyEl = document.getElementById('tableEmpty');
-            const monthVal = document.getElementById('filterMonth').value;
-            const today = getTodayStr();
-
-            const datesDesc = getSortedDates(false).filter((d) => monthVal === 'all' || d.startsWith(monthVal));
-
-            if (datesDesc.length === 0) {
-                tbody.innerHTML = '';
-                emptyEl.classList.remove('hidden');
-                return;
-            }
-            emptyEl.classList.add('hidden');
-
-            tbody.innerHTML = datesDesc.map((date) => {
-                const r = dailyRecords[date];
-                const isToday = date === today;
-                const getDistCount = (name) => (r.districts && r.districts[name] ? formatNum(r.districts[name].count) : '0');
-
-                const badges = [];
-                if (r.isDemo) badges.push('<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800">示例</span>');
-                else if (r.source === 'manual') badges.push('<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-800">手动</span>');
-                else badges.push('<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800">抓取</span>');
-                if (r.locked) badges.push('<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-100 text-indigo-800">锁定</span>');
-
-                return `
-            <tr class="${isToday ? 'bg-blue-50/40' : 'hover:bg-slate-50'} transition">
-              <td class="px-3.5 py-3 whitespace-nowrap font-semibold text-slate-900">
-                ${r.date}
-                ${isToday ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white">今日</span>' : ''}
-              </td>
-              <td class="px-3.5 py-3 text-right font-bold text-blue-700 whitespace-nowrap">${formatNum(r.totalCount)}</td>
-              <td class="px-3.5 py-3 text-right text-slate-700 whitespace-nowrap">${formatNum(r.totalArea, 2)}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('姑苏区')}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('工业园区')}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('高新区')}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('吴中区')}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('相城区')}</td>
-              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">${getDistCount('吴江区')}</td>
-              <td class="px-3.5 py-3 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1">${badges.join('')}</div>
-              </td>
-              <td class="px-3.5 py-3 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-2">
-                  <button type="button" data-action="edit" data-date="${r.date}" class="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer">调整</button>
-                  <button type="button" data-action="delete" data-date="${r.date}" class="text-xs font-medium text-red-500 hover:text-red-700 cursor-pointer">删除</button>
-                </div>
-              </td>
-            </tr>
-          `;
-            }).join('');
-        }
-
-        function renderAll() {
-            renderDashboard();
-            renderChart();
-            renderTable();
-        }
-
-        // -------------------- 手动调整表单（默认今日） --------------------
-        function updateFormLiveTotals() {
-            let totalCount = 0;
-            let totalArea = 0;
-            document.querySelectorAll('.dist-count-input').forEach((el) => {
-                totalCount += Math.max(0, Math.round(Number(el.value) || 0));
-            });
-            document.querySelectorAll('.dist-area-input').forEach((el) => {
-                totalArea += Math.max(0, Number(el.value) || 0);
-            });
-            document.getElementById('formTotalCount').textContent = formatNum(totalCount);
-            document.getElementById('formTotalArea').textContent = formatNum(totalArea, 2);
-        }
-
-        function loadDateIntoForm(dateStr) {
-            const today = getTodayStr();
-            const targetDate = dateStr || today;
-            const rec = dailyRecords[targetDate];
-
-            document.getElementById('inputDate').value = targetDate;
-            document.getElementById('inputLocked').checked = true;
-
-            const badge = document.getElementById('adjustModeBadge');
-            if (targetDate === today) {
-                badge.textContent = '默认调整：今日最终数据';
-                badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold';
-            } else {
-                badge.textContent = `正在调整：${targetDate}`;
-                badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold';
-            }
-
-            const container = document.getElementById('districtInputsContainer');
-            const names = getAllKnownDistrictNames();
-            container.innerHTML = names.map((name, idx) => {
-                const d = rec && rec.districts && rec.districts[name] ? rec.districts[name] : { count: 0, area: 0 };
-                const color = getDistrictColor(name, idx);
-                return `
-            <div class="grid grid-cols-12 items-center px-3 py-2 gap-2">
-              <div class="col-span-4 flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${color}"></span>
-                <span class="truncate">${name}</span>
-              </div>
-              <div class="col-span-4">
-                <input type="number" min="0" step="1" data-dist="${name}" value="${d.count}" class="dist-count-input w-full rounded-md border border-slate-300 px-2 py-1 text-right text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div class="col-span-4">
-                <input type="number" min="0" step="0.01" data-dist="${name}" value="${d.area}" class="dist-area-input w-full rounded-md border border-slate-300 px-2 py-1 text-right text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-            </div>
-          `;
-            }).join('');
-
-            container.querySelectorAll('input').forEach((inp) => {
-                inp.addEventListener('input', updateFormLiveTotals);
-            });
-            updateFormLiveTotals();
-        }
-
-        // -------------------- 导出 / 导入 --------------------
-        function exportJSON() {
-            const blob = new Blob([JSON.stringify(dailyRecords, null, 2)], { type: 'application/json;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `suzhou_clf_districts_${getTodayStr()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('已导出 JSON 备份文件', 'success');
-        }
-
-        function exportCSV() {
-            const dates = getSortedDates(false);
-            const distNames = getAllKnownDistrictNames();
-            const headers = ['日期', '住宅总套数', '住宅总面积(㎡)', ...distNames.flatMap((n) => [`${n}套数`, `${n}面积(㎡)`]), '是否锁定', '更新时间'];
-            const rows = dates.map((d) => {
-                const r = dailyRecords[d];
-                const distCols = distNames.flatMap((n) => {
-                    const item = r.districts && r.districts[n] ? r.districts[n] : { count: 0, area: 0 };
-                    return [item.count, item.area];
-                });
-                return [r.date, r.totalCount, r.totalArea, ...distCols, r.locked ? '是' : '否', r.updatedAt].join(',');
-            });
-            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `suzhou_clf_districts_${getTodayStr()}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('已导出 CSV 文件', 'success');
-        }
-
-        function importJSONFile(file) {
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed || typeof parsed !== 'object') throw new Error('格式无效');
-                    let count = 0;
-                    Object.keys(parsed).forEach((date) => {
-                        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && parsed[date] && parsed[date].districts) {
-                            dailyRecords[date] = parsed[date];
-                            count++;
-                        }
-                    });
-                    saveRecords();
-                    renderAll();
-                    loadDateIntoForm(getTodayStr());
-                    showToast(`成功恢复并合并 ${count} 天数据`, 'success');
-                } catch (err) {
-                    showToast('JSON 备份文件格式无效', 'error');
-                }
-            };
-            reader.readAsText(file, 'utf-8');
-        }
-
-        // -------------------- 事件绑定 --------------------
-        function bindEvents() {
-            document.getElementById('btnFetchNow').addEventListener('click', autoFetchData);
-
-            // 状态栏快捷按钮
-            document.getElementById('btnBannerPaste').addEventListener('click', () => {
-                document.getElementById('pasteModal').classList.remove('hidden');
-                document.getElementById('pasteModal').classList.add('flex');
-            });
-            document.getElementById('btnBannerManual').addEventListener('click', () => {
-                loadDateIntoForm(getTodayStr());
-                document.getElementById('manualAdjustCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-
-            // 快速粘贴解析弹窗
-            const pasteModal = document.getElementById('pasteModal');
-            document.getElementById('btnOpenPaste').addEventListener('click', () => {
-                document.getElementById('pastePreview').classList.add('hidden');
-                pasteModal.classList.remove('hidden');
-                pasteModal.classList.add('flex');
-            });
-            document.getElementById('closePasteModal').addEventListener('click', () => {
-                pasteModal.classList.add('hidden');
-                pasteModal.classList.remove('flex');
-            });
-
-            document.getElementById('btnParseOnly').addEventListener('click', () => {
-                const parsed = parseDistrictResidentialData(document.getElementById('pasteTextarea').value);
-                const preview = document.getElementById('pastePreview');
-                preview.classList.remove('hidden');
-                if (parsed) {
-                    preview.className = 'rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 space-y-1';
-                    const list = Object.entries(parsed.districts).map(([k, v]) => `${k}: ${v.count}套/${v.area}㎡`).join(' · ');
-                    preview.innerHTML = `<div><strong>解析成功（总计 ${parsed.totalCount} 套 / ${parsed.totalArea} ㎡）：</strong></div><div>${list}</div>`;
-                } else {
-                    preview.className = 'rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800';
-                    preview.textContent = '未能识别各区域住宅数据，请确认粘贴了包含区域名和数字的表格内容。';
-                }
-            });
-
-            document.getElementById('btnParseAndSave').addEventListener('click', () => {
-                const parsed = parseDistrictResidentialData(document.getElementById('pasteTextarea').value);
-                if (!parsed) {
-                    showToast('解析失败，请检查粘贴内容', 'error');
-                    return;
-                }
-                const today = getTodayStr();
-                upsertDailyRecord({
-                    date: today,
-                    districts: parsed.districts,
-                    locked: true,
-                    source: 'manual',
-                    isDemo: false
-                }, false);
-                pasteModal.classList.add('hidden');
-                pasteModal.classList.remove('flex');
-                document.getElementById('pasteTextarea').value = '';
-                renderAll();
-                loadDateIntoForm(today);
-                setStatusBanner('success', `已通过粘贴解析更新今日（${today}）最终数据：住宅总计 ${parsed.totalCount} 套 / ${formatNum(parsed.totalArea, 2)} ㎡。`);
-                showToast('解析并保存成功！', 'success');
-            });
-
-            // 代理设置弹窗
-            const proxyModal = document.getElementById('proxyModal');
-            document.getElementById('btnOpenProxy').addEventListener('click', () => {
-                document.getElementById('inputCustomProxy').value = getProxyUrl();
-                proxyModal.classList.remove('hidden');
-                proxyModal.classList.add('flex');
-            });
-            document.getElementById('closeProxyModal').addEventListener('click', () => {
-                proxyModal.classList.add('hidden');
-                proxyModal.classList.remove('flex');
-            });
-            document.getElementById('btnResetProxy').addEventListener('click', () => {
-                localStorage.removeItem(PROXY_STORAGE_KEY);
-                document.getElementById('inputCustomProxy').value = getDefaultProxyUrl();
-                showToast('已恢复默认本地代理地址', 'info');
-            });
-            document.getElementById('btnSaveProxy').addEventListener('click', () => {
-                const val = document.getElementById('inputCustomProxy').value.trim();
-                if (val) localStorage.setItem(PROXY_STORAGE_KEY, val);
-                else localStorage.removeItem(PROXY_STORAGE_KEY);
-                proxyModal.classList.add('hidden');
-                proxyModal.classList.remove('flex');
-                autoFetchData();
-            });
-
-            // 确认弹窗
-            document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
-            document.getElementById('confirmOk').addEventListener('click', () => {
-                if (typeof confirmCallback === 'function') confirmCallback();
-                closeConfirm();
-            });
-
-            // 图表控制：时间范围
-            document.querySelectorAll('.range-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    currentRange = btn.dataset.range;
-                    document.querySelectorAll('.range-btn').forEach((b) => {
-                        b.className = 'range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-slate-600 hover:text-slate-900';
-                    });
-                    btn.className = 'range-btn px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer bg-white text-blue-700 shadow-sm';
-                    renderChart();
-                });
-            });
-
-            // 图表控制：视图模式
-            document.querySelectorAll('.mode-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    currentMode = btn.dataset.mode;
-                    currentSingleDistrict = '';
-                    document.getElementById('singleDistrictSelect').value = '';
-                    document.querySelectorAll('.mode-btn').forEach((b) => {
-                        b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
-                    });
-                    btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-blue-600 text-white border-blue-600';
-                    renderChart();
-                });
-            });
-
-            document.getElementById('singleDistrictSelect').addEventListener('change', (e) => {
-                if (!e.target.value) return;
-                currentMode = 'single';
-                currentSingleDistrict = e.target.value;
-                document.querySelectorAll('.mode-btn').forEach((b) => {
-                    b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
-                });
-                renderChart();
-            });
-
-            // 图表控制：指标切换（套数 / 面积）
-            document.querySelectorAll('.metric-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    currentMetric = btn.dataset.metric;
-                    document.querySelectorAll('.metric-btn').forEach((b) => {
-                        b.className = 'metric-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-slate-600 hover:text-slate-900';
-                    });
-                    btn.className = 'metric-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-blue-700 shadow-sm';
-                    renderChart();
-                });
-            });
-
-            // 手动调整表单
-            document.getElementById('inputDate').addEventListener('change', (e) => loadDateIntoForm(e.target.value));
-            document.getElementById('btnResetToToday').addEventListener('click', () => {
-                loadDateIntoForm(getTodayStr());
-                showToast('已切回调整今日最终数据', 'info');
-            });
-
-            document.getElementById('manualForm').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const date = document.getElementById('inputDate').value || getTodayStr();
-                const districts = {};
-                document.querySelectorAll('.dist-count-input').forEach((inp) => {
-                    const name = inp.dataset.dist;
-                    districts[name] = districts[name] || { count: 0, area: 0 };
-                    districts[name].count = Number(inp.value) || 0;
-                });
-                document.querySelectorAll('.dist-area-input').forEach((inp) => {
-                    const name = inp.dataset.dist;
-                    districts[name] = districts[name] || { count: 0, area: 0 };
-                    districts[name].area = Number(inp.value) || 0;
-                });
-
-                upsertDailyRecord({
-                    date,
-                    districts,
-                    locked: document.getElementById('inputLocked').checked,
-                    source: 'manual',
-                    isDemo: false
-                }, false);
-
-                renderAll();
-                loadDateIntoForm(date);
-                showToast(`已保存 ${date} 各区域最终住宅数据`, 'success');
-            });
-
-            // 历史表格操作
-            document.getElementById('historyTableBody').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const { action, date } = btn.dataset;
-                if (action === 'edit') {
-                    loadDateIntoForm(date);
-                    document.getElementById('manualAdjustCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else if (action === 'delete') {
-                    openConfirm('删除历史记录', `确定要删除 ${date} 的各区域网签记录吗？`, () => {
-                        delete dailyRecords[date];
-                        saveRecords();
-                        renderAll();
-                        if (document.getElementById('inputDate').value === date) loadDateIntoForm(getTodayStr());
-                        showToast(`已删除 ${date} 的记录`, 'info');
-                    });
-                }
-            });
-
-            document.getElementById('filterMonth').addEventListener('change', renderTable);
-            document.getElementById('btnClearDemo').addEventListener('click', () => {
-                openConfirm('清空示例数据', '确定要移除所有带“示例”标记的演示数据吗？真实数据将被保留。', clearDemoData);
-            });
-            document.getElementById('btnLoadDemo').addEventListener('click', () => {
-                initDemoData(true);
-                renderAll();
-                loadDateIntoForm(getTodayStr());
-            });
-            document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
-            document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
-            document.getElementById('fileImportJSON').addEventListener('change', (e) => {
-                importJSONFile(e.target.files[0]);
-                e.target.value = '';
-            });
-        }
-
-        // -------------------- 启动初始化 --------------------
-        window.addEventListener('DOMContentLoaded', () => {
-            loadRecords();
-            bindEvents();
-            renderAll();
-            loadDateIntoForm(getTodayStr());
-            autoFetchData();
         });
-    })();
+    }
+
+    function getSortedDates() {
+        return Object.keys(mergedData).sort(); // 升序 YYYY-MM-DD
+    }
+
+    function setStatus(text, type = "info") {
+        const bar = document.getElementById("statusBar");
+        const label = document.getElementById("statusText");
+        label.textContent = text;
+        bar.className = "border-b text-sm px-4 py-2 " + (
+            type === "error"
+                ? "bg-red-50 border-red-100 text-red-700"
+                : type === "success"
+                    ? "bg-emerald-50 border-emerald-100 text-emerald-800"
+                    : "bg-blue-50 border-blue-100 text-blue-800"
+        );
+    }
+
+    async function fetchRemoteData() {
+        setStatus("正在读取同目录 ./data.json ...", "info");
+        try {
+            const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            remoteData = json && typeof json === "object" ? json : {};
+            rebuildMergedData();
+            const count = Object.keys(remoteData).length;
+            if (count === 0) {
+                setStatus("已连接 ./data.json，但目前文件内暂无历史记录。", "info");
+            } else {
+                setStatus(`已成功同步 ./data.json（共 ${count} 天云端记录）。`, "success");
+            }
+            document.getElementById("lastUpdateText").textContent = `上次同步：${new Date().toLocaleTimeString()}`;
+            renderAll();
+        } catch (err) {
+            rebuildMergedData();
+            setStatus(`读取 ./data.json 失败（${err.message}），当前仅展示本地校准数据。`, "error");
+            renderAll();
+        }
+    }
+
+    function renderKPIs() {
+        const dates = getSortedDates();
+        document.getElementById("kpiDays").textContent = dates.length;
+        document.getElementById("kpiOverrideCount").textContent = `本地校准 ${Object.keys(localOverrides).length} 天`;
+
+        if (dates.length === 0) {
+            document.getElementById("kpiDate").textContent = "--";
+            document.getElementById("kpiTotalCount").textContent = "--";
+            document.getElementById("kpiTotalArea").textContent = "--";
+            document.getElementById("kpiCountDiff").textContent = "较前一日 --";
+            document.getElementById("kpiAvgArea").textContent = "套均面积 --";
+            return;
+        }
+
+        const latestDate = dates[dates.length - 1];
+        const latest = mergedData[latestDate];
+        const prev = dates.length >= 2 ? mergedData[dates[dates.length - 2]] : null;
+
+        document.getElementById("kpiDate").textContent = latestDate;
+        document.getElementById("kpiSource").textContent = latest._source === "local"
+            ? "来源：本地手动校准（已锁定）"
+            : `云端更新：${latest.updatedAt || latestDate}`;
+
+        document.getElementById("kpiTotalCount").textContent = latest.totalCount ?? 0;
+        document.getElementById("kpiTotalArea").textContent = Number(latest.totalArea || 0).toFixed(2);
+
+        if (prev) {
+            const diff = (latest.totalCount || 0) - (prev.totalCount || 0);
+            const sign = diff > 0 ? "+" : "";
+            const el = document.getElementById("kpiCountDiff");
+            el.textContent = `较前一日 (${prev.date}) ${sign}${diff} 套`;
+            el.className = "text-xs mt-1 " + (diff > 0 ? "text-rose-600" : diff < 0 ? "text-emerald-600" : "text-slate-400");
+        } else {
+            document.getElementById("kpiCountDiff").textContent = "暂无前一日对比";
+        }
+
+        const avg = latest.totalCount > 0 ? (latest.totalArea / latest.totalCount).toFixed(1) : "--";
+        document.getElementById("kpiAvgArea").textContent = `套均面积 ${avg} ㎡`;
+    }
+
+    function renderDistrictCards() {
+        const container = document.getElementById("districtCards");
+        const dates = getSortedDates();
+        if (dates.length === 0) {
+            document.getElementById("districtDateTag").textContent = "暂无数据";
+            container.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-6">暂无区域数据</div>`;
+            return;
+        }
+
+        const latestDate = dates[dates.length - 1];
+        const latest = mergedData[latestDate];
+        const total = latest.totalCount || 0;
+        document.getElementById("districtDateTag").textContent = latestDate;
+
+        container.innerHTML = DISTRICTS.map(d => {
+            const item = (latest.districts && latest.districts[d]) || { count: 0, area: 0 };
+            const pct = total > 0 ? ((item.count / total) * 100).toFixed(1) : "0.0";
+            return `
+          <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/70">
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span class="font-medium">${d}</span>
+              <span class="text-slate-400">${pct}%</span>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xl font-bold text-slate-900">${item.count}</span>
+              <span class="text-xs text-slate-500">套</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${Number(item.area || 0).toFixed(1)} ㎡</div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
+              <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${DISTRICT_COLORS[d]}"></div>
+            </div>
+          </div>
+        `;
+        }).join("");
+    }
+
+    function renderChart() {
+        const mode = document.getElementById("chartMode").value;
+        const metric = document.getElementById("chartMetric").value;
+        const range = document.getElementById("chartRange").value;
+        const singleDistrict = document.getElementById("singleDistrictSelect").value;
+
+        let dates = getSortedDates();
+        if (range !== "all") {
+            dates = dates.slice(-Number(range));
+        }
+
+        const datasets = [];
+        if (mode === "total") {
+            datasets.push({
+                label: metric === "count" ? "每日住宅总套数" : "每日住宅总面积 (㎡)",
+                data: dates.map(d => metric === "count" ? (mergedData[d].totalCount || 0) : (mergedData[d].totalArea || 0)),
+                borderColor: "#2563eb",
+                backgroundColor: "rgba(37, 99, 235, 0.1)",
+                fill: true,
+                tension: 0.25,
+                pointRadius: 3
+            });
+        } else if (mode === "allDistricts") {
+            DISTRICTS.forEach(dist => {
+                datasets.push({
+                    label: dist,
+                    data: dates.map(d => {
+                        const obj = mergedData[d].districts && mergedData[d].districts[dist];
+                        return obj ? (metric === "count" ? obj.count : obj.area) : 0;
+                    }),
+                    borderColor: DISTRICT_COLORS[dist],
+                    backgroundColor: DISTRICT_COLORS[dist],
+                    fill: false,
+                    tension: 0.25,
+                    pointRadius: 2.5
+                });
+            });
+        } else {
+            datasets.push({
+                label: `${singleDistrict} (${metric === "count" ? "套" : "㎡"})`,
+                data: dates.map(d => {
+                    const obj = mergedData[d].districts && mergedData[d].districts[singleDistrict];
+                    return obj ? (metric === "count" ? obj.count : obj.area) : 0;
+                }),
+                borderColor: DISTRICT_COLORS[singleDistrict] || "#2563eb",
+                backgroundColor: "rgba(16, 185, 129, 0.12)",
+                fill: true,
+                tension: 0.25,
+                pointRadius: 3
+            });
+        }
+
+        const ctx = document.getElementById("trendChart").getContext("2d");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: "line",
+            data: { labels: dates, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: { legend: { position: "bottom" } },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    function renderHistoryTable() {
+        const tbody = document.getElementById("historyTableBody");
+        const dates = getSortedDates().reverse();
+        if (dates.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">暂无历史数据</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = dates.map(date => {
+            const row = mergedData[date];
+            const distCells = DISTRICTS.map(d => {
+                const item = (row.districts && row.districts[d]) || { count: 0 };
+                return `<td class="py-2.5 px-3 text-slate-700">${item.count}</td>`;
+            }).join("");
+
+            const badge = row._source === "local"
+                ? `<span class="px-2 py-0.5 text-xs rounded bg-amber-100 text-amber-800">本地锁定</span>`
+                : `<span class="px-2 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800">云端同步</span>`;
+
+            return `
+          <tr class="hover:bg-blue-50/50 cursor-pointer transition" onclick="loadDateToForm('${date}')">
+            <td class="py-2.5 px-3 font-medium text-slate-900">${date}</td>
+            <td class="py-2.5 px-3 font-bold text-blue-600">${row.totalCount ?? 0}</td>
+            <td class="py-2.5 px-3 text-slate-600">${Number(row.totalArea || 0).toFixed(2)}</td>
+            ${distCells}
+            <td class="py-2.5 px-3">${badge}</td>
+          </tr>
+        `;
+        }).join("");
+    }
+
+    function initFormInputs() {
+        const container = document.getElementById("editDistrictInputs");
+        container.innerHTML = DISTRICTS.map(d => `
+        <div class="grid grid-cols-12 items-center gap-2 text-xs">
+          <span class="col-span-3 font-medium text-slate-700">${d}</span>
+          <input type="number" min="0" step="1" data-district="${d}" data-field="count" placeholder="套数"
+            class="col-span-4 border border-slate-300 rounded px-2 py-1 text-right" />
+          <input type="number" min="0" step="0.01" data-district="${d}" data-field="area" placeholder="面积㎡"
+            class="col-span-5 border border-slate-300 rounded px-2 py-1 text-right" />
+        </div>
+      `).join("");
+
+        container.querySelectorAll("input").forEach(inp => {
+            inp.addEventListener("input", updateFormSummary);
+        });
+
+        const select = document.getElementById("singleDistrictSelect");
+        select.innerHTML = DISTRICTS.map(d => `<option value="${d}">${d}</option>`).join("");
+    }
+
+    function updateFormSummary() {
+        let totalCount = 0;
+        let totalArea = 0;
+        DISTRICTS.forEach(d => {
+            const c = Number(document.querySelector(`input[data-district="${d}"][data-field="count"]`).value || 0);
+            const a = Number(document.querySelector(`input[data-district="${d}"][data-field="area"]`).value || 0);
+            totalCount += c;
+            totalArea += a;
+        });
+        document.getElementById("formTotalCount").textContent = totalCount;
+        document.getElementById("formTotalArea").textContent = totalArea.toFixed(2);
+    }
+
+    window.loadDateToForm = function(dateStr) {
+        document.getElementById("editDate").value = dateStr;
+        const record = mergedData[dateStr];
+        DISTRICTS.forEach(d => {
+            const item = (record && record.districts && record.districts[d]) || { count: "", area: "" };
+            document.querySelector(`input[data-district="${d}"][data-field="count"]`).value = item.count ?? "";
+            document.querySelector(`input[data-district="${d}"][data-field="area"]`).value = item.area ?? "";
+        });
+        document.getElementById("editLocked").checked = record ? (record.locked !== false) : true;
+        updateFormSummary();
+    };
+
+    function loadDefaultDateToForm() {
+        const dates = getSortedDates();
+        const target = dates.length > 0 ? dates[dates.length - 1] : getTodayStr();
+        loadDateToForm(target);
+    }
+
+    function renderAll() {
+        renderKPIs();
+        renderDistrictCards();
+        renderChart();
+        renderHistoryTable();
+        loadDefaultDateToForm();
+    }
+
+    function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // 事件绑定
+    document.getElementById("btnRefresh").addEventListener("click", fetchRemoteData);
+    document.getElementById("btnResetToday").addEventListener("click", loadDefaultDateToForm);
+    document.getElementById("editDate").addEventListener("change", e => loadDateToForm(e.target.value));
+
+    document.getElementById("chartMode").addEventListener("change", e => {
+        document.getElementById("singleDistrictSelect").classList.toggle("hidden", e.target.value !== "singleDistrict");
+        renderChart();
+    });
+    document.getElementById("singleDistrictSelect").addEventListener("change", renderChart);
+    document.getElementById("chartMetric").addEventListener("change", renderChart);
+    document.getElementById("chartRange").addEventListener("change", renderChart);
+
+    document.getElementById("editForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const date = document.getElementById("editDate").value;
+        if (!date) return;
+
+        const districts = {};
+        let totalCount = 0;
+        let totalArea = 0;
+        DISTRICTS.forEach(d => {
+            const count = parseInt(document.querySelector(`input[data-district="${d}"][data-field="count"]`).value || "0", 10);
+            const area = parseFloat(document.querySelector(`input[data-district="${d}"][data-field="area"]`).value || "0");
+            districts[d] = { count: isNaN(count) ? 0 : count, area: isNaN(area) ? 0 : Number(area.toFixed(2)) };
+            totalCount += districts[d].count;
+            totalArea += districts[d].area;
+        });
+
+        localOverrides[date] = {
+            date,
+            updatedAt: new Date().toLocaleString(),
+            totalCount,
+            totalArea: Number(totalArea.toFixed(2)),
+            districts,
+            locked: document.getElementById("editLocked").checked
+        };
+        saveLocalOverrides();
+        rebuildMergedData();
+        renderAll();
+        setStatus(`已保存 ${date} 的本地校准数据（${totalCount} 套）。`, "success");
+    });
+
+    document.getElementById("btnRestoreRemote").addEventListener("click", () => {
+        const date = document.getElementById("editDate").value;
+        if (!date || !localOverrides[date]) return;
+        delete localOverrides[date];
+        saveLocalOverrides();
+        rebuildMergedData();
+        renderAll();
+        setStatus(`已清除 ${date} 的本地校准，恢复使用云端 data.json。`, "info");
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+        const clean = {};
+        getSortedDates().forEach(d => {
+            const { _source, ...rest } = mergedData[d];
+            clean[d] = rest;
+        });
+        downloadFile("data.json", JSON.stringify(clean, null, 2), "application/json;charset=utf-8");
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+        const headers = ["日期", "总套数", "总面积", ...DISTRICTS.flatMap(d => [`${d}_套数`, `${d}_面积`])];
+        const rows = getSortedDates().map(date => {
+            const r = mergedData[date];
+            return [
+                date,
+                r.totalCount ?? 0,
+                r.totalArea ?? 0,
+                ...DISTRICTS.flatMap(d => {
+                    const item = (r.districts && r.districts[d]) || { count: 0, area: 0 };
+                    return [item.count, item.area];
+                })
+            ].join(",");
+        });
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        downloadFile(`suzhou_clf_${getTodayStr()}.csv`, csv, "text/csv;charset=utf-8");
+    });
+
+    // 初始化启动
+    initFormInputs();
+    loadLocalOverrides();
+    fetchRemoteData();
 </script>
 </body>
 </html>
