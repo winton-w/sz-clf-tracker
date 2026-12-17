@@ -6,7 +6,8 @@ from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 
 TARGET_URL = "http://clf.zfcjj.suzhou.gov.cn/xsinfo.aspx"
-DATA_FILE = "data.json"
+# 固定读写脚本同目录下的 data.json，避免在别的目录执行时路径错乱
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 DISTRICTS = ["姑苏区", "工业园区", "高新区", "吴中区", "相城区", "吴江区"]
 
 
@@ -61,22 +62,33 @@ def parse_districts(html):
     parser.feed(html)
 
     result = {}
+    current_region = None
+
     for row in parser.rows:
-        if len(row) < 5:
-            continue
-        region_text = row[0]
-        matched = next((d for d in DISTRICTS if d in region_text), None)
-        if not matched:
+        if not row:
             continue
 
-        # 原网页列顺序通常为：区域 | 总计套数 | 总计面积 | 住宅套数 | 住宅面积
-        # 跳过前两个总计数值，只取第 3、4 个纯住宅数值
-        nums = re.findall(r"\d+(?:\.\d+)?", " ".join(row[1:]))
-        if len(nums) >= 4:
-            result[matched] = {
-                "count": int(float(nums[2])),
-                "area": round(float(nums[3]), 2),
-            }
+        # 去掉空白字符，兼容“姑 苏 区”这类带空格的写法
+        first_cell = re.sub(r"\s+", "", row[0])
+
+        # 识别当前行是否开启了一个新区域（或市区合计）
+        matched = next((d for d in DISTRICTS if d in first_cell), None)
+        if matched:
+            current_region = matched
+        elif "市区合计" in first_cell or "合计" in first_cell:
+            current_region = None  # 跳过市区合计行，避免重复计入
+
+        # 只提取“其中：住宅”这一行的数据
+        row_text = " ".join(row)
+        if current_region and "住宅" in row_text:
+            nums = re.findall(r"\d+(?:\.\d+)?", row_text)
+            if len(nums) >= 2:
+                result[current_region] = {
+                    "count": int(float(nums[0])),
+                    "area": round(float(nums[1]), 2),
+                }
+                current_region = None  # 该区住宅已提取，重置状态
+
     return result
 
 
@@ -102,7 +114,6 @@ def main():
     if not districts_data:
         raise RuntimeError("未能从页面解析到各区域住宅数据，请检查网页结构或网络访问状态。")
 
-    # 仅汇总各区住宅数据
     total_count = sum(v["count"] for v in districts_data.values())
     total_area = round(sum(v["area"] for v in districts_data.values()), 2)
 
@@ -119,6 +130,8 @@ def main():
         json.dump(data, f, ensure_ascii=False, indent=2)
 
     print(f"[{today}] 住宅数据更新成功：六区合计 {total_count} 套，{total_area} ㎡")
+    for k, v in districts_data.items():
+        print(f"  - {k}: {v['count']} 套, {v['area']} ㎡")
 
 
 if __name__ == "__main__":
