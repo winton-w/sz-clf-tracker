@@ -1,33 +1,33 @@
 {
   "2026-12-17": {
     "date": "2026-12-17",
-    "updatedAt": "2026-12-17 15:19:56",
-    "totalCount": 257,
-    "totalArea": 30443.04,
+    "updatedAt": "2026-12-17 16:18:08",
+    "totalCount": 241,
+    "totalArea": 25483.65,
     "districts": {
       "姑苏区": {
-        "count": 39,
-        "area": 3285.19
+        "count": 37,
+        "area": 3334.48
       },
       "吴中区": {
-        "count": 55,
-        "area": 4597.78
+        "count": 43,
+        "area": 4290.77
       },
       "相城区": {
-        "count": 33,
-        "area": 5084.53
+        "count": 31,
+        "area": 3270.35
       },
       "工业园区": {
         "count": 51,
-        "area": 5443.37
+        "area": 5611.53
       },
       "高新区": {
-        "count": 29,
-        "area": 4365.55
+        "count": 30,
+        "area": 3506.17
       },
       "吴江区": {
-        "count": 50,
-        "area": 7666.62
+        "count": 49,
+        "area": 5470.35
       }
     },
     "locked": false
