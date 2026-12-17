@@ -62,19 +62,20 @@ def parse_districts(html):
 
     result = {}
     for row in parser.rows:
-        if len(row) < 3:
+        if len(row) < 5:
             continue
         region_text = row[0]
         matched = next((d for d in DISTRICTS if d in region_text), None)
         if not matched:
             continue
 
-        # 提取该行中的数字（通常前两个数值为住宅套数、住宅面积）
+        # 原网页列顺序通常为：区域 | 总计套数 | 总计面积 | 住宅套数 | 住宅面积
+        # 跳过前两个总计数值，只取第 3、4 个纯住宅数值
         nums = re.findall(r"\d+(?:\.\d+)?", " ".join(row[1:]))
-        if len(nums) >= 2:
+        if len(nums) >= 4:
             result[matched] = {
-                "count": int(float(nums[0])),
-                "area": round(float(nums[1]), 2),
+                "count": int(float(nums[2])),
+                "area": round(float(nums[3]), 2),
             }
     return result
 
@@ -90,7 +91,7 @@ def main():
     else:
         data = {}
 
-    # 如果今天的数据已被手动锁定，则跳过覆盖
+    # 如果今天的数据已被手动锁定，则跳过自动覆盖
     if today in data and data[today].get("locked"):
         print(f"[{today}] 数据已手动锁定，跳过自动更新。")
         return
@@ -101,6 +102,7 @@ def main():
     if not districts_data:
         raise RuntimeError("未能从页面解析到各区域住宅数据，请检查网页结构或网络访问状态。")
 
+    # 仅汇总各区住宅数据
     total_count = sum(v["count"] for v in districts_data.values())
     total_area = round(sum(v["area"] for v in districts_data.values()), 2)
 
@@ -116,7 +118,7 @@ def main():
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-    print(f"[{today}] 更新成功：总计 {total_count} 套，{total_area} ㎡")
+    print(f"[{today}] 住宅数据更新成功：六区合计 {total_count} 套，{total_area} ㎡")
 
 
 if __name__ == "__main__":
