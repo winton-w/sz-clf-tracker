@@ -5,6 +5,8 @@ on:
     # 北京时间 17:00 (UTC 10:00) 和 23:30 (UTC 15:30)
     - cron: '0 9 * * *'
     - cron: '30 15 * * *'
+    - cron: '00 14 * * *'
+    - cron: '30 12 * * *'
   workflow_dispatch: # 允许在 GitHub 网页手动触发测试
 
 permissions:
