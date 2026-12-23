@@ -199,13 +199,13 @@
   },
   "2026-12-23": {
     "date": "2026-12-23",
-    "updatedAt": "2026-12-23 04:59:32",
-    "totalCount": 0,
-    "totalArea": 0.0,
+    "updatedAt": "2026-12-23 09:00:10",
+    "totalCount": 2,
+    "totalArea": 224.68,
     "districts": {
       "姑苏区": {
-        "count": 0,
-        "area": 0.0
+        "count": 1,
+        "area": 92.27
       },
       "吴中区": {
         "count": 0,
@@ -224,8 +224,8 @@
         "area": 0.0
       },
       "吴江区": {
-        "count": 0,
-        "area": 0.0
+        "count": 1,
+        "area": 132.41
       }
     },
     "locked": false
