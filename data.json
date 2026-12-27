@@ -328,5 +328,38 @@
       }
     },
     "locked": false
+  },
+  "2026-12-27": {
+    "date": "2026-12-27",
+    "updatedAt": "2026-12-27 23:30:24",
+    "totalCount": 5,
+    "totalArea": 546.34,
+    "districts": {
+      "姑苏区": {
+        "count": 0,
+        "area": 0.0
+      },
+      "吴中区": {
+        "count": 1,
+        "area": 95.66
+      },
+      "相城区": {
+        "count": 0,
+        "area": 0.0
+      },
+      "工业园区": {
+        "count": 3,
+        "area": 389.66
+      },
+      "高新区": {
+        "count": 1,
+        "area": 61.02
+      },
+      "吴江区": {
+        "count": 0,
+        "area": 0.0
+      }
+    },
+    "locked": false
   }
 }
